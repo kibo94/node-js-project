@@ -3,9 +3,12 @@ const http = require('http');
 const {handleStaticFiles} = require("./src/handlers/staticHandler")
 const {handleApiCall} = require("./src/handlers/apiHandler")
 const {handlePageRequest} = require("./src/handlers/pageHandler")
+ require("./src/listeners/pageListeners")
 
 const server = http.createServer((req, res) => {
-     if(req.url.startsWith('/public/')) {
+
+
+    if(req.url.startsWith('/public/')) {
          handleStaticFiles(req,res)
          return
      }
