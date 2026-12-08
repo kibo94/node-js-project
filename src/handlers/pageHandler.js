@@ -1,28 +1,35 @@
-const fs = require("fs")
-const path = require("path")
-const emitter = require("../events/emitter")
 
+const path = require("node:path");
+const ejs = require("ejs");
+const emitter = require("../events/emitter");
 
+const viewsPath = path.join(__dirname, "../..", "views");
 
+async function renderPage(res, page, data = {}) {
+    try {
+        const pagePath = path.join(viewsPath, "pages", `${page}.ejs`);
+        const html = await ejs.renderFile(pagePath, data);
+        const layoutPath = path.join(viewsPath, "layout.ejs");
 
-function  handlePageRequest(req,res){
+        const finalHtml = await ejs.renderFile(layoutPath, {
+            body: html
+        });
+        emitter.emit("page:success");
+        res.writeHead(200, {
+            "Content-Type": "text/html"
+        });
 
-    const filePath = path.join(__dirname,"../..","/public/index.html")
+        return res.end(finalHtml);
 
-    fs.readFile(filePath,function(err,data){
+    } catch (error) {
+        emitter.emit("page:fail");
 
-    if(err){
-        res.writeHead(404,{'Content-Type': 'text/plain'})
-        emitter.emit("page:fail")
-        return  res.end("Error loading page data")
+        res.writeHead(500, {
+            "Content-Type": "text/plain"
+        });
 
+        return res.end("Error loading page");
     }
-    emitter.emit("page:success")
-    res.writeHead(200, {'Content-Type': 'text/plain'});
-    return  res.end(data)
-})
 }
 
-module.exports = {
-    handlePageRequest
-}
+module.exports = {renderPage};

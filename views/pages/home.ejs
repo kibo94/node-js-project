@@ -1,0 +1,16 @@
+<% if(user) {%>
+<p>Dobrodosli nazad </p>
+<%} else {%>
+    <p> </p>
+<%} %>
+
+<div class="product-grid">
+    <% products.forEach((product, i) => { %>
+        <div class="product-card">
+            <span class="product-badge">#<%= i + 1 %></span>
+            <h3><%= product.name %></h3>
+            <p class="product-price">Price: $<%= product.price %></p>
+            <a href="/product/<%- product.slug%>">Visit product</a>
+        </div>
+    <% }) %>
+</div>
