@@ -1,0 +1,84 @@
+
+<header class="header">
+    <nav class="navbar">
+
+        <a href="/" class="logo">
+            Tech<span>Nova</span>
+        </a>
+
+        <button
+                class="nav-toggle"
+                id="navToggle"
+                aria-label="Toggle menu"
+                aria-expanded="false"
+                aria-controls="navLinks"
+        >
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <ul class="nav-links" id="navLinks">
+
+            <li><a href="/">Home</a></li>
+            <li><a href="/about">About</a></li>
+
+            <% if (userSession) { %>
+
+                <li>
+                    <a href="/order-history">Order History</a>
+                </li>
+
+                <li>
+                    <a href="/cart" class="nav-cart">Cart</a>
+                </li>
+
+                <li>
+                    <a href="#" id="logoutBtn">Logout</a>
+                </li>
+
+            <% } else { %>
+
+                <li><a href="/register">Register</a></li>
+
+                <li>
+                    <a href="/login" class="nav-cta">Login</a>
+                </li>
+
+            <% } %>
+
+        </ul>
+    </nav>
+</header>
+
+<script>
+    const navToggle = document.getElementById("navToggle");
+    const navLinks = document.getElementById("navLinks");
+
+    navToggle.addEventListener("click", () => {
+        const open = navLinks.classList.toggle("open");
+
+        navToggle.classList.toggle("active", open);
+        navToggle.setAttribute("aria-expanded", open);
+    });
+
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", async (e) => {
+            e.preventDefault();
+
+            try {
+                const response = await fetch("/api/logout");
+
+                if (response.ok) {
+                    window.location.href = "/login";
+                } else {
+                    console.error("Logout failed");
+                }
+            } catch (error) {
+                console.error("Error logging out:", error);
+            }
+        });
+    }
+</script>
