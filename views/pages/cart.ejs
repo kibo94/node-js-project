@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart | TechNova</title>
+    <link rel="stylesheet" href="/public/css/cart.css">
+</head>
+<body>
+
+<main class="cart-page">
+
+    <section class="cart-header">
+        <div>
+            <span class="section-label">YOUR SHOPPING</span>
+            <h1>Shopping Cart</h1>
+            <p>Review your selected products before checkout.</p>
+        </div>
+
+        <a href="/" class="continue-shopping">← Continue shopping</a>
+    </section>
+
+    <% if (!cartProducts || cartProducts.length === 0) { %>
+
+        <section class="empty-cart">
+            <div class="empty-cart-icon">🛒</div>
+            <h2>Your cart is empty</h2>
+            <p>Looks like you haven't added anything to your cart yet.</p>
+            <a href="/" class="shop-btn">Explore Products →</a>
+        </section>
+
+    <% } else { %>
+
+        <% let total = 0; %>
+
+        <div class="cart-layout" id="cartContainer">
+
+            <section class="cart-products">
+
+                <div class="cart-products-header">
+                    <h2>Your Products</h2>
+                    <span><%= cartProducts.length %> items</span>
+                </div>
+
+                <% cartProducts.forEach(product => { %>
+
+                    <% const price = Number(product.price); %>
+                    <% total += price; %>
+
+                    <article class="cart-product">
+
+                        <div class="cart-product-image">
+                            <% if (product.image) { %>
+                                <img src="<%= product.image %>" alt="<%= product.name %>">
+                            <% } else { %>
+                                <span>📱</span>
+                            <% } %>
+                        </div>
+
+                        <div class="cart-product-info">
+                            <span class="product-id">PRODUCT #<%= product.id %></span>
+                            <h3><%= product.name %></h3>
+                            <p class="product-slug"><%= product.slug %></p>
+                            <p class="product-quantity">Quantity: 1</p>
+                        </div>
+
+                        <div class="cart-product-price">
+                            <span>Price</span>
+                            <strong>$<%= price.toFixed(2) %></strong>
+                        </div>
+
+                    </article>
+
+                <% }) %>
+
+            </section>
+
+            <aside class="cart-summary">
+
+                <h2>Order Summary</h2>
+
+                <div class="summary-row">
+                    <span>Products</span>
+                    <span><%= cartProducts.length %></span>
+                </div>
+
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <span>$<%= total.toFixed(2) %></span>
+                </div>
+
+                <div class="summary-row">
+                    <span>Shipping</span>
+                    <span class="free-shipping">Free</span>
+                </div>
+
+                <div class="summary-divider"></div>
+
+                <div class="summary-total">
+                    <span>Total</span>
+                    <strong>$<%= total.toFixed(2) %></strong>
+                </div>
+
+                <button type="button" id="finishShoping" class="checkout-btn">
+                    <span>Complete Order</span>
+                    <span>→</span>
+                </button>
+
+                <p class="secure-checkout">🔒 Secure checkout</p>
+
+                <a href="/" class="summary-continue">
+                    Continue shopping
+                </a>
+
+            </aside>
+
+        </div>
+
+    <% } %>
+
+</main>
+
+<% if (cartProducts && cartProducts.length > 0) { %>
+
+    <script>
+        const cartContainer = document.getElementById("cartContainer");
+        const finishShoping = document.getElementById("finishShoping");
+
+        finishShoping.addEventListener("click", async () => {
+            try {
+                finishShoping.disabled = true;
+                finishShoping.innerHTML = "Processing...";
+
+                const orderId = crypto.randomUUID();
+
+                const products = <%- JSON.stringify(cartProducts) %>;
+                const userId = <%- JSON.stringify(userId) %>;
+
+                const response = await fetch("/api/finish-shoping", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        orderId,
+                        userId,
+                        products
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert(`Order created! Order ID: ${orderId}`);
+                    window.location.href = "/";
+                } else {
+                    alert(data.message || "Something went wrong.");
+                    finishShoping.disabled = false;
+                    finishShoping.innerHTML = "<span>Complete Order</span><span>→</span>";
+                }
+
+            } catch (error) {
+                console.error(error);
+
+                alert("Something went wrong while completing your order.");
+
+                finishShoping.disabled = false;
+                finishShoping.innerHTML = "<span>Complete Order</span><span>→</span>";
+            }
+        });
+
+        async function loadCart() {
+            try {
+                const response = await fetch("/api/cart");
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch cart");
+                }
+
+            } catch (error) {
+                console.error(error);
+
+                if (cartContainer) {
+                    cartContainer.innerHTML =
+                        "<p>Something went wrong loading your cart.</p>";
+                }
+            }
+        }
+
+        loadCart();
+    </script>
+
+<% } %>
+
+</body>
+</html>

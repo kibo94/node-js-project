@@ -1,16 +1,246 @@
-<% if(user) {%>
-<p>Dobrodosli nazad </p>
-<%} else {%>
-    <p> </p>
-<%} %>
+<!--<% if (user) { %>-->
+<!--    <p class="welcome">Dobrodosli nazad 👋</p>-->
+<!--<% } %>-->
 
-<div class="product-grid">
-    <% products.forEach((product, i) => { %>
-        <div class="product-card">
-            <span class="product-badge">#<%= i + 1 %></span>
-            <h3><%= product.name %></h3>
-            <p class="product-price">Price: $<%= product.price %></p>
-            <a href="/product/<%- product.slug%>">Visit product</a>
+
+<section class="hero">
+
+    <div class="hero-content">
+        <span class="hero-tag">New Arrival</span>
+
+        <h1>
+            Tech you'll love,<br>
+            <span>at prices you'll like.</span>
+        </h1>
+
+        <p>
+            Phones, laptops, audio and gaming — all in one place.
+        </p>
+
+        <a href="#products" class="btn btn-light">
+            Shop now <span>→</span>
+        </a>
+
+        <div class="hero-dots">
+            <span class="active"></span>
+            <span></span>
+            <span></span>
+            <span></span>
         </div>
-    <% }) %>
-</div>
+    </div>
+
+    <div class="hero-product">
+        <div class="hero-glow"></div>
+
+        <img
+                src="https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=900"
+                alt="Featured smartphone"
+        >
+    </div>
+
+    <div class="hero-arrows">
+        <button type="button" aria-label="Previous slide">←</button>
+        <button type="button" aria-label="Next slide">→</button>
+    </div>
+
+</section>
+
+
+<section class="features">
+    <div class="feature"><span>🚚</span><div><strong>Fast delivery</strong><small>Quick, tracked shipping</small></div></div>
+    <div class="feature"><span>🔒</span><div><strong>Secure checkout</strong><small>Your data stays safe</small></div></div>
+    <div class="feature"><span>↩️</span><div><strong>Easy returns</strong><small>Hassle-free policy</small></div></div>
+</section>
+
+<section class="products-section" id="products">
+    <div class="section-head">
+        <h2>Featured products</h2>
+        <input type="search" id="product-search" class="search" placeholder="Search products..." aria-label="Search products">
+    </div>
+    <select id="price-sort" class="search" aria-label="Sort by price">
+        <option value="">Sort by price</option>
+        <option value="asc">Price: Low to High</option>
+        <option value="desc">Price: High to Low</option>
+    </select>
+
+    <div class="product-grid" id="product-grid">
+        <% for (let i = 0; i < 8; i++) { %>
+            <div class="product-card skeleton">
+                <div class="product-img"></div>
+                <div class="line"></div>
+                <div class="line short"></div>
+            </div>
+        <% } %>
+    </div>
+
+    <p class="empty-state" id="empty-state" hidden>No products found.</p>
+</section>
+
+<!-- LIMITED TIME OFFER -->
+<section class="promo-banner">
+
+    <div class="promo-content">
+        <span class="promo-tag">Limited Time Offer</span>
+
+        <h2>Up to 30% Off</h2>
+
+        <p>Discover amazing deals on selected smartphones.</p>
+
+        <a href="#products" class="promo-btn">
+            Shop Deals →
+        </a>
+    </div>
+
+    <div class="promo-visual">
+        <div class="phone phone-one">
+            <div class="phone-camera"></div>
+        </div>
+
+        <div class="phone phone-two">
+            <div class="phone-camera"></div>
+        </div>
+
+        <div class="phone phone-three">
+            <div class="phone-camera"></div>
+        </div>
+
+        <span class="promo-decoration">Better. Faster. Smarter.</span>
+    </div>
+
+</section>
+
+<!-- NEWSLETTER -->
+<section class="newsletter">
+
+    <div class="newsletter-content">
+        <span class="newsletter-tag">Stay Connected</span>
+
+        <h2>Get the latest tech updates</h2>
+
+        <p>
+            Subscribe to receive exclusive offers,
+            new arrivals and special discounts.
+        </p>
+
+        <form
+                action="/api/newsletter"
+                method="POST"
+                class="newsletter-form"
+        >
+            <input
+                    type="email"
+                    name="email"
+                    placeholder="Enter your email address"
+                    required
+            >
+
+            <button type="submit">
+                Subscribe →
+            </button>
+        </form>
+    </div>
+
+    <div class="newsletter-decoration">
+        <span>📱</span>
+        <span>💻</span>
+        <span>🎧</span>
+    </div>
+
+</section>
+
+
+<script>
+    const productGrid = document.getElementById('product-grid');
+    const emptyState = document.getElementById('empty-state');
+    const searchInput = document.getElementById('product-search');
+    let allProducts = [];
+
+    const sortSelect = document.getElementById('price-sort');
+    let currentProducts = [];
+
+    sortSelect.addEventListener('change', async () => {
+        const order = sortSelect.value.toUpperCase();
+        searchInput.value = ''; // this endpoint doesn't filter by name
+
+        if (!order) return renderProducts(allProducts);
+
+        showLoading();
+        const res = await fetch(`/api/filterByPrice?order=${order}`);
+        if (!res.ok) throw new Error('Bad Request');
+        renderProducts(await res.json());
+    });
+
+
+            // ...rest stays the same
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    function showLoading() {
+        emptyState.hidden = true;
+        productGrid.innerHTML = `
+        <div class="product-card skeleton">
+            <div class="product-img"></div>
+            <div class="line"></div>
+            <div class="line short"></div>
+        </div>`.repeat(8);
+    }
+
+    function renderProducts(products) {
+        currentProducts = products; // added
+        const sorted = [...products]; // added
+        if (sortSelect.value === 'asc') sorted.sort((a, b) => a.price - b.price); // added
+        if (sortSelect.value === 'desc') sorted.sort((a, b) => b.price - a.price); // added
+
+        emptyState.hidden = sorted.length > 0;
+
+        productGrid.innerHTML = sorted.map(product => {
+            const name = escapeHtml(product.name);
+            const price = Number(product.price).toFixed(2);
+            const href = '/product/' + encodeURIComponent(product.slug);
+            const media = product.image
+                ? `<img src="${escapeHtml(product.image)}" alt="${name}" loading="lazy">`
+                : `<span class="img-placeholder">${escapeHtml(String(product.name).charAt(0).toUpperCase())}</span>`;
+
+            return `
+            <article class="product-card">
+                <a href="${href}" class="product-img">${media}</a>
+                <div class="product-info">
+                    <h3><a href="${href}">${name}</a></h3>
+                    <p class="product-price">$${price}</p>
+                    <a href="${href}" class="btn btn-primary">View product</a>
+                </div>
+            </article>`;
+        }).join('');
+    }
+
+    async function fetchProducts() {
+        try {
+            showLoading(); // added
+            const res = await fetch('/api/products');
+            if (!res.ok) throw new Error('Bad Request');
+            allProducts = await res.json();
+            renderProducts(allProducts);
+        } catch (err) {
+            console.error(err);
+            productGrid.innerHTML = '';
+            emptyState.textContent = 'Could not load products. Please try again later.';
+            emptyState.hidden = false;
+        }
+    }
+
+    searchInput.addEventListener('input', async () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (q) showLoading(); // added
+        const res = await fetch(`/api/searchProduct?name=${q}`)
+
+        if (!res.ok) throw new Error('Bad Request');
+        const searchedProducts = await res.json();
+        renderProducts( q ? searchedProducts : allProducts);
+    });
+
+    fetchProducts();
+</script>

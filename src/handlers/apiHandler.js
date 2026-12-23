@@ -1,20 +1,25 @@
-const querystring = require("node:querystring");
-const {createUser, getUserByEmail, userExists, getUserPassword} = require("../services/userService");
+const {createUser, getUserByEmail, userExists} = require("../services/userService");
 const bcrypt = require("bcrypt");
-const { createSession} = require("../services/sessionService")
+const { createSession, getSession, deleteSession, addToCart} = require("../services/sessionService")
+const {getAllProducts,orderByPrice} = require("../services/productService");
+const {hanndleSuccessResponse} = require("../helpers/apiResponseHandler");
+const {createOrder, createOrderItem, fetchOrdersByUserId} = require("../services/orderService");
+const {URL} = require("url");
 
 async  function    handleApiCall(req,res){
-    const urlMatch = req.url.match(/^\/api\/([\w-]+)$/)  ;
-
+    // const urlMatch = req.url.match(/^\/api\/([\w-]+)$/)  ;
+    const { pathname } = new URL(req.url, `http://${req.headers.host}`);
+    const urlMatch = pathname.match(/^\/api\/([^/]+)\/?$/);
+    const userSession = getSession(req)
+    console.log(urlMatch)
     if(urlMatch[1] === "register" && req.method === "POST"){
-
         let body = ""
         req.on('data',data=>{
             body+=data.toString()
         })
 
         req.on('end',async  ()=>{
-            const formData=querystring.parse(body)
+            const formData= JSON.parse(body)
             const {name,email,password,confirmPassword,terms} = formData;
             const errors = []
 
@@ -61,8 +66,10 @@ async  function    handleApiCall(req,res){
             const  sessionId = createSession(userId)
 
             res.setHeader("Set-Cookie",`sid=${sessionId};HttpOnly;Path=/`)
-                res.writeHead(200, {'Content-Type': 'application/json'})
-            return res.end(JSON.stringify({success:true,message:"Created new user"}))
+
+            hanndleSuccessResponse(res)
+
+            res.end();
         })
         return
 
@@ -75,7 +82,7 @@ async  function    handleApiCall(req,res){
         })
 
         req.on('end',async  ()=>{
-            const formData=querystring.parse(body)
+            const formData=  JSON.parse(body)
             const {email,password} = formData;
 
             const errors = []
@@ -95,6 +102,7 @@ async  function    handleApiCall(req,res){
             }
             const user = await  getUserByEmail(email)
 
+
             if(!user){
                 res.writeHead(400, {'Content-Type': 'application/json'})
                 return res.end(JSON.stringify({success:false,message:"User not found"}))
@@ -108,21 +116,87 @@ async  function    handleApiCall(req,res){
             const  sessionId = createSession(user.id)
 
             res.setHeader("Set-Cookie",`sid=${sessionId};HttpOnly;Path=/`)
-            res.writeHead(200, {'Content-Type': 'application/json'})
-            return res.end(JSON.stringify({success:true,message:"Login successful"}))
-
+            hanndleSuccessResponse(res)
 
         })
         return
 
     }
+    else if(urlMatch[1] === "logout" && req.method === "GET"){
+        if(userSession) {
+            const cookie = deleteSession(userSession.userId)
+            res.setHeader("Set-Cookie",cookie)
+            res.writeHead(303, {
+                Location: "/"
+            });
 
+            res.end();
 
+        }
+        return
+    }
+    else if(urlMatch[1] === "add-to-cart" && req.method === "POST"){
+        let body = ""
+
+        req.on('data',data=>{
+            body+=data.toString()
+        })
+        req.on('end',async  ()=>{
+            const formData = JSON.parse(body)
+            addToCart(+formData.productId,userSession.userId)
+            hanndleSuccessResponse(res,{success:true})
+
+        })
+        return
+
+    }
+    else if(urlMatch[1] === "products" && req.method === "GET"){
+        const products = await  getAllProducts()
+        hanndleSuccessResponse(res,products)
+        return
+    }
+    else if (urlMatch[1] === "filterByPrice" && req.method === "GET") {
+        const { searchParams } = new URL(req.url, `http://localhost:3000`);
+        const order = searchParams.get("order")?.trim();
+
+        const products = order ? await orderByPrice(order) : [];
+        console.log(products)
+        hanndleSuccessResponse(res, products);
+        return;
+    }
+
+    else if(urlMatch[1] === "order-history" && req.method === "GET"){
+        const products = await  fetchOrdersByUserId(userSession.userId)
+        hanndleSuccessResponse(res,products)
+        return
+    }
+    else if(urlMatch[1] === "finish-shoping" && req.method === "POST"){
+        let body = ""
+
+        req.on('data',data=>{
+            body+=data.toString()
+        })
+        req.on('end',async  ()=>{
+            // const formData = querystring.parse(body) kada radim sa server fetch
+            const formData = JSON.parse(body)  // kada primamo sa frontenda
+            const {userId,products} = formData;
+            if(products && products.length > 0){
+               const id =  await  createOrder(userId)
+                products.forEach( async  (product) =>{
+                    await createOrderItem( {orderId:id,productId:product.id,price:product.price})
+                })
+                hanndleSuccessResponse(res,{success:true})
+                return
+
+            }
+            hanndleSuccessResponse(res,{success:true})
+
+        })
+        return
+    }
     const response = {success:true};
-    const data = JSON.stringify(response)
 
-    res.writeHead(200, {'Content-Type': 'application/json'});
-    res.end(data)
+    hanndleSuccessResponse(res,response)
 }
 
 module.exports = {

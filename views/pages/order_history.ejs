@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order History | TechNova</title>
+    <link rel="stylesheet" href="/public/css/order_history.css">
+</head>
+<body>
+
+<main class="orders-page">
+
+    <section class="orders-header">
+        <div>
+            <span class="section-label">YOUR ACCOUNT</span>
+            <h1>Order History</h1>
+            <p>Keep track of your purchases and order details.</p>
+        </div>
+
+        <a href="/" class="continue-shopping">
+            ← Continue shopping
+        </a>
+    </section>
+
+    <div class="orders-summary">
+        <div>
+            <span class="summary-label">YOUR ORDERS</span>
+            <h2 id="orders-count">--</h2>
+        </div>
+        <div class="summary-icon">📦</div>
+    </div>
+
+    <section id="orders-container" class="orders-container">
+        <div class="orders-message">
+            <div class="loading-spinner"></div>
+            <p>Loading your orders...</p>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    async function fetchOrders() {
+        const container = document.getElementById("orders-container");
+        const ordersCount = document.getElementById("orders-count");
+
+        try {
+            const response = await fetch("/api/order-history");
+
+            if (!response.ok) {
+                throw new Error("Failed to fetch orders");
+            }
+
+            const orders = await response.json();
+            console.log(orders);
+
+            ordersCount.textContent = orders.length;
+
+            if (!orders || orders.length === 0) {
+                container.innerHTML = `
+                        <div class="orders-empty">
+                            <div class="empty-icon">🛍️</div>
+                            <h2>No orders yet</h2>
+                            <p>You haven't placed any orders. Start exploring our products!</p>
+                            <a href="/" class="shop-btn">Start Shopping →</a>
+                        </div>
+                    `;
+                return;
+            }
+
+            container.innerHTML = orders.map(order => {
+
+                let total = 0;
+
+                const itemsHTML = (order.items || []).map(item => {
+                    const price = Number(item.price);
+                    console.log(price)
+
+                    const quantity = Number(item.quantity);
+                    const subtotal = price * quantity;
+
+                    total += subtotal;
+
+                    return `
+                            <div class="order-item">
+                                <div class="item-icon">📱</div>
+
+                                <div class="item-info">
+                                    <h4>Product #${item.product_id}</h4>
+                                    <p>Quantity: ${quantity}</p>
+                                </div>
+
+                                <div class="item-pricing">
+                                    <span>$${price.toFixed(2)} each</span>
+                                    <strong>$${subtotal.toFixed(2)}</strong>
+                                </div>
+                            </div>
+                        `;
+                }).join("");
+
+                return `
+                        <article class="order-card">
+
+                            <div class="order-card-header">
+                                <div>
+                                    <span class="order-label">ORDER NUMBER</span>
+                                    <h3>Order name #${order.orderId}</h3>
+                                </div>
+
+                                <span class="order-status">Placed</span>
+                            </div>
+
+                            <div class="order-date">
+                                <span>📅</span>
+                                ${new Date(order.createdAt).toLocaleString()}
+                            </div>
+
+                            <div class="order-items">
+                                <h3>Order Items</h3>
+
+                                ${itemsHTML || "<p>No items in this order.</p>"}
+                            </div>
+
+                            <div class="order-total">
+                                <span>Total Amount</span>
+                                <strong>$${total.toFixed(2)}</strong>
+                            </div>
+
+                        </article>
+                    `;
+            }).join("");
+
+        } catch (error) {
+            console.error(error);
+
+            container.innerHTML = `
+                    <div class="orders-message error-message">
+                        <h2>Something went wrong</h2>
+                        <p>We couldn't load your order history. Please try again.</p>
+                        <button onclick="fetchOrders()" class="shop-btn">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+        }
+    }
+
+    fetchOrders();
+</script>
+
+</body>
+</html>

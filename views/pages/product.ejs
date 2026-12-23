@@ -1,37 +1,135 @@
 
+<div class="product-details-page">
 
-
-<div class="product-card">
-
-
-    <p class="product-id">Product #<%= product.id %></p>
-
-    <h1><%= product.name %></h1>
-
-    <p class="slug"><%= product.slug %></p>
-
-    <div class="price">
-        <%= product.price %>
+    <div class="product-breadcrumb">
+        <a href="/">Home</a>
+        <span> / </span>
+        <span><%= product.name %></span>
     </div>
 
-    <div class="details">
+    <section class="product-details-card">
 
-        <div class="detail-row">
-            <span class="detail-label">Product ID</span>
-            <span class="detail-value"><%= product.id %></span>
+        <!-- Product image -->
+        <div class="product-details-image">
+            <% if (product.image) { %>
+                <img
+                        src="<%= product.image %>"
+                        alt="<%= product.name %>"
+                >
+            <% } else { %>
+                <div class="product-image-placeholder">
+                    <%= product.name.charAt(0).toUpperCase() %>
+                </div>
+            <% } %>
         </div>
 
-        <div class="detail-row">
-            <span class="detail-label">Available quantity <%= product.amount %> </span>
+        <!-- Product information -->
+        <div class="product-details-info">
+
+            <span class="product-category">Featured Product</span>
+
+            <p class="product-id">
+                Product #<%= product.id %>
+            </p>
+
+            <h1><%= product.name %></h1>
+
+            <p class="product-slug">
+                <%= product.slug %>
+            </p>
+
+            <div class="product-details-price">
+                $<%= Number(product.price).toFixed(2) %>
+            </div>
+
+            <div class="product-availability">
+                <span class="availability-dot"></span>
+                <%= product.amount > 0 ? "In Stock" : "Out of Stock" %>
+                (<%= product.amount %> available)
+            </div>
+
+            <div class="product-divider"></div>
+
+            <div class="product-extra-details">
+
+                <div class="product-extra-row">
+                    <span>Product ID</span>
+                    <strong><%= product.id %></strong>
+                </div>
+
+                <div class="product-extra-row">
+                    <span>Available quantity</span>
+                    <strong><%= product.amount %></strong>
+                </div>
+
+                <div class="product-extra-row">
+                    <span>Product slug</span>
+                    <strong><%= product.slug %></strong>
+                </div>
+
+            </div>
+
+            <button
+                    id="addToCart"
+                    data-product-id="<%= product.id %>"
+                    type="button"
+                    class="add-cart-btn"
+                    <%= product.amount <= 0 ? "disabled" : "" %>
+            >
+                <%= product.amount > 0 ? "🛒 Add to Cart" : "Out of Stock" %>
+            </button>
+
+            <p id="cart-message" class="cart-message"></p>
+
+            <p class="product-delivery-info">
+                🚚 Fast delivery &nbsp; | &nbsp; 🔒 Secure checkout
+            </p>
 
         </div>
 
-
-
-    </div>
-
-    <a href="#" class="button">Buy Now</a>
+    </section>
 
 </div>
 
+<script>
+    const button = document.getElementById("addToCart");
+    const cartMessage = document.getElementById("cart-message");
 
+    if (button) {
+        button.addEventListener("click", async () => {
+
+            const productId = button.dataset.productId;
+
+            button.disabled = true;
+            button.textContent = "Adding...";
+
+            try {
+                const res = await fetch("/api/add-to-cart", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ productId })
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.message || "Could not add product");
+                }
+
+                cartMessage.textContent = "✓ Product successfully added to cart!";
+                cartMessage.className = "cart-message success";
+
+            } catch (error) {
+
+                cartMessage.textContent = error.message;
+                cartMessage.className = "cart-message error";
+
+            } finally {
+                button.disabled = false;
+                button.textContent = "🛒 Add to Cart";
+            }
+        });
+    }
+</script>

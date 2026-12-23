@@ -8,7 +8,7 @@
             <p>Login to your account</p>
         </div>
 
-        <form action="/api/login" method="POST">
+
 
             <div class="form-group">
                 <label for="email">Email Address</label>
@@ -32,11 +32,11 @@
                 >
             </div>
 
-            <button type="submit" class="submit-btn">
+            <button id="login-btn" class="submit-btn">
                 Login
             </button>
 
-        </form>
+
 
         <div class="auth-footer">
             Don't have an account?
@@ -45,5 +45,26 @@
 
     </div>
 </div>
+
+<script>
+    const email = document.getElementById("email");
+    const password = document.getElementById("password");
+    const loginBtn = document.getElementById("login-btn");
+    loginBtn.addEventListener("click",async () => {
+
+        const res = await fetch(`/api/login`,{
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({email:email.value,password:password.value})
+
+        })
+        if(!res.ok) throw new Error(`wrong credentials`);
+        window.location.href = "/";
+
+    })
+
+</script>
 
 

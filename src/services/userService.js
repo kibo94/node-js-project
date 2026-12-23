@@ -9,10 +9,10 @@ async  function  createUser(name,email,password) {
     return result.insertId
 }
 
-async function getAllUsers() {
-   const [users] =  await pool.query("SELECT name,email FROM users")
-    return users
-}
+// async function getAllUsers() {
+//    const [users] =  await pool.query("SELECT name,email FROM users")
+//     return users
+// }
 async function userExists(email) {
 
     const [rows] =  await pool.query("SELECT id,password FROM users WHERE email=? LIMIT 1",[email]);
@@ -28,7 +28,6 @@ async function getUserByEmail(email) {
 
 module.exports = {
     createUser,
-     getAllUsers,
     userExists,
     getUserByEmail
 }
